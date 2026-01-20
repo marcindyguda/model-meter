@@ -8,7 +8,7 @@
  * detailed usage metrics and quick actions.
  */
 
-import { MenuBarExtra, open, openExtensionPreferences, Icon, Color, getPreferenceValues, LocalStorage } from "@raycast/api";
+import { MenuBarExtra, open, openExtensionPreferences, Icon, Color, getPreferenceValues } from "@raycast/api";
 import { useCachedState } from "@raycast/utils";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -247,15 +247,6 @@ export default function Command() {
           />
         )}
         <MenuBarExtra.Item title="Settings" icon={Icon.Gear} onAction={() => openExtensionPreferences()} />
-        <MenuBarExtra.Item
-          title="Reset Extension"
-          icon={Icon.Trash}
-          onAction={async () => {
-            await LocalStorage.clear();
-            setUsageData(null);
-            setFirstRun(true);
-          }}
-        />
       </MenuBarExtra.Section>
     </MenuBarExtra>
   );

@@ -499,6 +499,32 @@ export const claudeProvider: Provider = {
     const claudeCodeInstalled = existsSync(CLAUDE_DIR);
 
     if (!hasOAuthData && !hasLocalData) {
+      // Determine the specific error and provide actionable guidance
+      let connectionError;
+      if (!claudeCodeInstalled) {
+        connectionError = {
+          message: "Claude Code not installed",
+          actionLabel: "Install Claude Code",
+          actionUrl: "https://claude.ai/download",
+        };
+      } else if (oauthUsage.tokenExpired) {
+        connectionError = {
+          message: "Claude Code token expired",
+          actionLabel: "Run Claude Code to refresh",
+        };
+      } else if (oauthUsage.error?.includes("keychain") || oauthUsage.error?.includes("Keychain")) {
+        connectionError = {
+          message: "Keychain access denied",
+          actionLabel: "Allow in Keychain Access",
+        };
+      } else {
+        connectionError = {
+          message: "Not logged in to Claude",
+          actionLabel: "Open Claude",
+          actionUrl: "https://claude.ai",
+        };
+      }
+
       return {
         providerId: "claude",
         fetchedAt: now,
@@ -508,6 +534,7 @@ export const claudeProvider: Provider = {
         error: claudeCodeInstalled
           ? oauthUsage.error || localUsage.error || "No Claude data available"
           : "Claude Code not installed",
+        connectionError,
       };
     }
 

@@ -452,12 +452,36 @@ export const openaiProvider: Provider = {
       // Check if this is a "not connected" error
       const isNotConnected =
         !codexInstalled && (chatgptUsage.error.includes("not found") || chatgptUsage.error.includes("Could not read"));
+
+      // Determine the specific error and provide actionable guidance
+      let connectionError;
+      if (!codexInstalled && isNotConnected) {
+        connectionError = {
+          message: "Codex CLI not installed",
+          actionLabel: "Install Codex CLI",
+          actionUrl: "https://github.com/openai/codex",
+        };
+      } else if (chatgptUsage.error.includes("cookie") || chatgptUsage.error.includes("Could not read")) {
+        connectionError = {
+          message: "Not logged in to ChatGPT",
+          actionLabel: "Open ChatGPT",
+          actionUrl: "https://chatgpt.com",
+        };
+      } else {
+        connectionError = {
+          message: "Could not connect to OpenAI",
+          actionLabel: "Open OpenAI Dashboard",
+          actionUrl: "https://platform.openai.com",
+        };
+      }
+
       return {
         providerId: "openai",
         fetchedAt: now,
         success: false,
         notConnected: isNotConnected,
         error: codexUsage.error || chatgptUsage.error,
+        connectionError,
       };
     }
 

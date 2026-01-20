@@ -241,12 +241,35 @@ export const cursorProvider: Provider = {
     if (cursorUsage.error && !cursorUsage.session) {
       // Check if this is a "not connected" error (no session cookie)
       const isNotConnected = cursorUsage.error.includes("not found") || cursorUsage.error.includes("Could not read");
+
+      // Determine the specific error and provide actionable guidance
+      let connectionError;
+      if (isNotConnected) {
+        connectionError = {
+          message: "Not logged in to Cursor",
+          actionLabel: "Open Cursor Settings",
+          actionUrl: "https://cursor.com/settings",
+        };
+      } else if (cursorUsage.error.includes("token")) {
+        connectionError = {
+          message: "Session token invalid",
+          actionLabel: "Add token in settings",
+        };
+      } else {
+        connectionError = {
+          message: "Could not connect to Cursor",
+          actionLabel: "Open Cursor",
+          actionUrl: "https://cursor.com",
+        };
+      }
+
       return {
         providerId: "cursor",
         fetchedAt: now,
         success: false,
         notConnected: isNotConnected,
         error: cursorUsage.error,
+        connectionError,
       };
     }
 

@@ -12,7 +12,19 @@ import { homedir } from "os";
 import { join } from "path";
 import { existsSync, readFileSync } from "fs";
 import { execSync } from "child_process";
-import { createDecipheriv, pbkdf2Sync } from "crypto";
+import { createDecipheriv, pbkdf2Sync, randomUUID } from "crypto";
+
+/**
+ * Escape SQL special characters to prevent injection attacks
+ */
+function escapeSqlString(str: string): string {
+  return str
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "''")
+    .replace(/%/g, "\\%")
+    .replace(/_/g, "\\_")
+    .replace(/\0/g, "");
+}
 
 // Type definitions for binary-cookies
 interface BinaryCookie {
@@ -172,12 +184,14 @@ async function getChromiumCookie(browser: "chrome" | "arc", query: CookieQuery):
     }
 
     // Copy the database since Chrome locks it
-    const tempPath = `/tmp/model-meter-cookies-${Date.now()}.db`;
+    const tempPath = `/tmp/model-meter-cookies-${randomUUID()}.db`;
     try {
       execSync(`cp "${cookiePath}" "${tempPath}"`, { encoding: "utf-8" });
 
       // Query for the specific cookie - use hex() to avoid binary corruption
-      const sqlQuery = `SELECT hex(encrypted_value) FROM cookies WHERE host_key LIKE '%${query.domain}%' AND name = '${query.name}' LIMIT 1;`;
+      const safeDomain = escapeSqlString(query.domain);
+      const safeName = escapeSqlString(query.name);
+      const sqlQuery = `SELECT hex(encrypted_value) FROM cookies WHERE host_key LIKE '%${safeDomain}%' ESCAPE '\\' AND name = '${safeName}' LIMIT 1;`;
       const hexResult = execSync(`sqlite3 "${tempPath}" "${sqlQuery}"`, {
         encoding: "utf-8",
         maxBuffer: 10 * 1024 * 1024,
@@ -234,12 +248,14 @@ async function getDiaCookie(query: CookieQuery): Promise<CookieResult> {
 
   // Check each profile
   for (const cookiePath of profilePaths) {
-    const tempPath = `/tmp/model-meter-dia-cookies-${Date.now()}.db`;
+    const tempPath = `/tmp/model-meter-dia-cookies-${randomUUID()}.db`;
     try {
       execSync(`cp "${cookiePath}" "${tempPath}"`, { encoding: "utf-8" });
 
       // Query for the specific cookie - use hex() to avoid binary corruption
-      const sqlQuery = `SELECT hex(encrypted_value) FROM cookies WHERE host_key LIKE '%${query.domain}%' AND name = '${query.name}' LIMIT 1;`;
+      const safeDomain = escapeSqlString(query.domain);
+      const safeName = escapeSqlString(query.name);
+      const sqlQuery = `SELECT hex(encrypted_value) FROM cookies WHERE host_key LIKE '%${safeDomain}%' ESCAPE '\\' AND name = '${safeName}' LIMIT 1;`;
       const hexResult = execSync(`sqlite3 "${tempPath}" "${sqlQuery}"`, {
         encoding: "utf-8",
         maxBuffer: 10 * 1024 * 1024,
@@ -330,14 +346,16 @@ async function getChromiumCookies(
       return results;
     }
 
-    const tempPath = `/tmp/model-meter-cookies-${Date.now()}.db`;
+    const tempPath = `/tmp/model-meter-cookies-${randomUUID()}.db`;
     try {
       execSync(`cp "${cookiePath}" "${tempPath}"`, { encoding: "utf-8" });
 
       for (const query of queries) {
         const key = `${query.domain}:${query.name}`;
         try {
-          const sqlQuery = `SELECT hex(encrypted_value) FROM cookies WHERE host_key LIKE '%${query.domain}%' AND name = '${query.name}' LIMIT 1;`;
+          const safeDomain = escapeSqlString(query.domain);
+          const safeName = escapeSqlString(query.name);
+          const sqlQuery = `SELECT hex(encrypted_value) FROM cookies WHERE host_key LIKE '%${safeDomain}%' ESCAPE '\\' AND name = '${safeName}' LIMIT 1;`;
           const hexResult = execSync(`sqlite3 "${tempPath}" "${sqlQuery}"`, {
             encoding: "utf-8",
             maxBuffer: 10 * 1024 * 1024,
@@ -408,7 +426,7 @@ async function getDiaCookies(queries: CookieQuery[]): Promise<Map<string, Cookie
   for (const cookiePath of profilePaths) {
     if (remainingQueries.length === 0) break;
 
-    const tempPath = `/tmp/model-meter-dia-cookies-${Date.now()}.db`;
+    const tempPath = `/tmp/model-meter-dia-cookies-${randomUUID()}.db`;
     try {
       execSync(`cp "${cookiePath}" "${tempPath}"`, { encoding: "utf-8" });
 
@@ -417,7 +435,9 @@ async function getDiaCookies(queries: CookieQuery[]): Promise<Map<string, Cookie
         const key = `${query.domain}:${query.name}`;
 
         try {
-          const sqlQuery = `SELECT hex(encrypted_value) FROM cookies WHERE host_key LIKE '%${query.domain}%' AND name = '${query.name}' LIMIT 1;`;
+          const safeDomain = escapeSqlString(query.domain);
+          const safeName = escapeSqlString(query.name);
+          const sqlQuery = `SELECT hex(encrypted_value) FROM cookies WHERE host_key LIKE '%${safeDomain}%' ESCAPE '\\' AND name = '${safeName}' LIMIT 1;`;
           const hexResult = execSync(`sqlite3 "${tempPath}" "${sqlQuery}"`, {
             encoding: "utf-8",
             maxBuffer: 10 * 1024 * 1024,

@@ -8,9 +8,9 @@
  * detailed usage metrics and quick actions.
  */
 
-import { MenuBarExtra, open, openExtensionPreferences, Icon, Color, getPreferenceValues } from "@raycast/api";
+import { MenuBarExtra, open, openExtensionPreferences, Icon, Color, getPreferenceValues, LocalStorage } from "@raycast/api";
 import { useCachedState } from "@raycast/utils";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   fetchAllUsage,
   getConfiguredProviderIds,
@@ -21,7 +21,7 @@ import {
 } from "./lib/providers";
 import { AllProvidersUsage, ProviderId, UsageMetric, CostMetric } from "./lib/providers/types";
 import { checkAndNotify } from "./lib/notifications";
-import { clearAllCache } from "./lib/storage";
+import { clearAllCache, isFirstRun, markInitialized } from "./lib/storage";
 
 interface Preferences {
   menuBarIcon?: string;
@@ -64,6 +64,8 @@ const PROVIDER_LOGIN_URLS: Record<ProviderId, string> = {
 
 export default function Command() {
   const [usageData, setUsageData] = useCachedState<AllProvidersUsage | null>("usageData", null);
+  const [firstRun, setFirstRun] = useState<boolean | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const configuredProviders = useMemo(() => getConfiguredProviderIds(), []);
   const prefs = useMemo(() => getPreferenceValues<Preferences>(), []);
@@ -92,6 +94,7 @@ export default function Command() {
   }, [usageData?.fetchedAt, refreshIntervalMinutes]);
 
   async function refresh() {
+    setIsLoading(true);
     try {
       const data = await fetchAllUsage(false);
       setUsageData(data);
@@ -104,6 +107,8 @@ export default function Command() {
       }
     } catch (error) {
       console.error("Failed to fetch usage data:", error);
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -117,6 +122,11 @@ export default function Command() {
     checkAndRefresh();
   }, []);
 
+  // Check for first run
+  useEffect(() => {
+    isFirstRun().then(setFirstRun);
+  }, []);
+
   // Filter to only connected providers
   const connectedProviders = configuredProviders.filter((id) => {
     const usage = usageData?.providers[id];
@@ -124,6 +134,43 @@ export default function Command() {
   });
 
   const menuBarDisplay = buildMenuBarDisplay(usageData, connectedProviders, prefs, usageDisplayMode, menuBarIcon);
+
+  // Show loading state while checking first run status
+  if (firstRun === null) {
+    return <MenuBarExtra icon={menuBarIcon} tooltip="Model Meter - AI Usage" isLoading />;
+  }
+
+  // Show welcome screen on first run
+  if (firstRun) {
+    return (
+      <MenuBarExtra icon={menuBarIcon} tooltip="Model Meter - AI Usage">
+        <MenuBarExtra.Section>
+          <MenuBarExtra.Item title="Welcome to Model Meter!" subtitle="Track your AI usage" />
+          {isLoading ? (
+            <MenuBarExtra.Item title="Connecting to providers..." icon={Icon.CircleProgress} />
+          ) : (
+            <MenuBarExtra.Item
+              title="Get Started"
+              icon={Icon.ArrowRight}
+              onAction={async () => {
+                await markInitialized();
+                await refresh();
+                setFirstRun(false);
+              }}
+            />
+          )}
+        </MenuBarExtra.Section>
+        <MenuBarExtra.Section>
+          <MenuBarExtra.Item
+            title="Settings"
+            icon={Icon.Gear}
+            shortcut={{ modifiers: ["cmd"], key: "," }}
+            onAction={() => openExtensionPreferences()}
+          />
+        </MenuBarExtra.Section>
+      </MenuBarExtra>
+    );
+  }
 
   return (
     <MenuBarExtra icon={menuBarDisplay.icon} title={menuBarDisplay.title} tooltip="Model Meter - AI Usage">
@@ -154,7 +201,7 @@ export default function Command() {
           const provider = getProvider(id);
           const usage = usageData?.providers[id];
           const isConnected = connectedProviders.includes(id);
-          const isTokenExpired = usage?.tokenExpired === true;
+          const connectionError = usage?.connectionError;
 
           // Determine icon and subtitle based on state
           let icon: { source: string; tintColor?: Color };
@@ -165,10 +212,11 @@ export default function Command() {
             icon = { source: provider.icon, tintColor: Color.SecondaryText };
             subtitle = "Connected";
             onAction = undefined;
-          } else if (isTokenExpired) {
+          } else if (connectionError) {
+            // Use actionable error message from provider
             icon = { source: provider.icon, tintColor: Color.Orange };
-            subtitle = "Token expired - run Claude Code";
-            onAction = undefined;
+            subtitle = connectionError.message;
+            onAction = connectionError.actionUrl ? () => open(connectionError.actionUrl!) : undefined;
           } else {
             icon = { source: provider.icon };
             subtitle = "Click to login";
@@ -199,6 +247,15 @@ export default function Command() {
           />
         )}
         <MenuBarExtra.Item title="Settings" icon={Icon.Gear} onAction={() => openExtensionPreferences()} />
+        <MenuBarExtra.Item
+          title="Reset Extension"
+          icon={Icon.Trash}
+          onAction={async () => {
+            await LocalStorage.clear();
+            setUsageData(null);
+            setFirstRun(true);
+          }}
+        />
       </MenuBarExtra.Section>
     </MenuBarExtra>
   );

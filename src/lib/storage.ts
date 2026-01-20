@@ -168,3 +168,21 @@ export async function resetNotificationState(providerId: ProviderId): Promise<vo
     console.error(`Failed to reset notification state for ${providerId}:`, error);
   }
 }
+
+// First-run detection
+const FIRST_RUN_KEY = "model_meter_initialized";
+
+/**
+ * Check if this is the first time the extension is running
+ */
+export async function isFirstRun(): Promise<boolean> {
+  const initialized = await LocalStorage.getItem<string>(FIRST_RUN_KEY);
+  return !initialized;
+}
+
+/**
+ * Mark the extension as initialized (called after user completes onboarding)
+ */
+export async function markInitialized(): Promise<void> {
+  await LocalStorage.setItem(FIRST_RUN_KEY, "done");
+}

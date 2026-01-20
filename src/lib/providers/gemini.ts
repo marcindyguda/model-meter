@@ -595,6 +595,10 @@ export const geminiProvider: Provider = {
         success: false,
         tokenExpired: true,
         error: tokenResult.error,
+        connectionError: {
+          message: "Gemini token expired",
+          actionLabel: "Run 'gemini auth'",
+        },
       };
     }
 
@@ -602,12 +606,20 @@ export const geminiProvider: Provider = {
     const fallbackResult = await fetchAIStudioFallback(preferredBrowser);
 
     if (fallbackResult.error && !fallbackResult.session) {
+      // Determine the specific error and provide actionable guidance
+      const connectionError = {
+        message: "Gemini CLI not found",
+        actionLabel: "Install Gemini CLI",
+        actionUrl: "https://github.com/google-gemini/gemini-cli",
+      };
+
       return {
         providerId: "gemini",
         fetchedAt: now,
         success: false,
         notConnected: true,
         error: "Gemini CLI not found. Run 'gemini auth' or log in to AI Studio.",
+        connectionError,
       };
     }
 

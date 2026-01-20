@@ -28,6 +28,18 @@ export interface CostMetric {
   period: "today" | "week" | "month" | "billing_cycle";
 }
 
+/**
+ * Actionable connection error with user guidance
+ */
+export interface ConnectionError {
+  /** Human-readable error message */
+  message: string;
+  /** Label for the action button (e.g., "Open Privacy Settings") */
+  actionLabel?: string;
+  /** URL to open when action is clicked */
+  actionUrl?: string;
+}
+
 export interface UsageData {
   /** Provider identifier */
   providerId: ProviderId;
@@ -41,6 +53,8 @@ export interface UsageData {
   tokenExpired?: boolean;
   /** Error message if fetch failed */
   error?: string;
+  /** Actionable connection error with guidance for users */
+  connectionError?: ConnectionError;
   /** User's plan type (e.g., "Pro", "Max", "Free") */
   planType?: string;
 

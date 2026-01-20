@@ -1,0 +1,235 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "model-meter",
+  "title": "Model Meter",
+  "description": "Track your AI usage at a glance. Model Meter monitors session and weekly limits so you can focus on shipping code without the fear of hitting a rate limit.",
+  "icon": "extension-icon.png",
+  "author": "marcin_dyguda",
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "Developer Tools",
+    "Productivity"
+  ],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "index",
+      "title": "Model Meter",
+      "description": "View AI usage in menu bar",
+      "mode": "menu-bar"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "menuBarIcon",
+      "title": "Menu Bar Icon",
+      "description": "Icon to display in the menu bar",
+      "type": "dropdown",
+      "data": [
+        {
+          "title": "Sparkles",
+          "value": "stars"
+        },
+        {
+          "title": "Wand",
+          "value": "wand"
+        },
+        {
+          "title": "Light Bulb",
+          "value": "lightbulb"
+        },
+        {
+          "title": "Computer Chip",
+          "value": "chip"
+        },
+        {
+          "title": "Gauge",
+          "value": "gauge"
+        },
+        {
+          "title": "Bar Chart",
+          "value": "barchart"
+        }
+      ],
+      "default": "stars",
+      "required": false
+    },
+    {
+      "name": "showToolbarInfo",
+      "title": "Show Info in Menu Bar",
+      "description": "Display usage information next to the icon in the menu bar",
+      "type": "checkbox",
+      "default": false,
+      "label": "Show provider usage in menu bar",
+      "required": false
+    },
+    {
+      "name": "toolbarProvider",
+      "title": "Menu Bar Provider",
+      "description": "Which provider's usage to show in the menu bar (when 'Show Info' is enabled)",
+      "type": "dropdown",
+      "data": [
+        {
+          "title": "First Connected",
+          "value": "first"
+        },
+        {
+          "title": "Claude",
+          "value": "claude"
+        },
+        {
+          "title": "OpenAI",
+          "value": "openai"
+        },
+        {
+          "title": "Cursor",
+          "value": "cursor"
+        },
+        {
+          "title": "Gemini",
+          "value": "gemini"
+        }
+      ],
+      "default": "first",
+      "required": false
+    },
+    {
+      "name": "toolbarDataType",
+      "title": "Menu Bar Data",
+      "description": "Which usage metric to display in the menu bar",
+      "type": "dropdown",
+      "data": [
+        {
+          "title": "Session Usage",
+          "value": "session"
+        },
+        {
+          "title": "Weekly Usage",
+          "value": "weekly"
+        },
+        {
+          "title": "Monthly Usage",
+          "value": "monthly"
+        },
+        {
+          "title": "Highest Usage",
+          "value": "highest"
+        }
+      ],
+      "default": "session",
+      "required": false
+    },
+    {
+      "name": "usageDisplayMode",
+      "title": "Usage Display Mode",
+      "description": "Show usage as percentage used or percentage remaining",
+      "type": "dropdown",
+      "data": [
+        {
+          "title": "Show Used %",
+          "value": "used"
+        },
+        {
+          "title": "Show Remaining %",
+          "value": "remaining"
+        }
+      ],
+      "default": "used",
+      "required": false
+    },
+    {
+      "name": "preferredBrowser",
+      "title": "Browser for Cookies",
+      "description": "Preferred browser for reading session cookies (Chrome, Safari, Arc, or Dia)",
+      "type": "dropdown",
+      "data": [
+        {
+          "title": "Chrome",
+          "value": "chrome"
+        },
+        {
+          "title": "Safari",
+          "value": "safari"
+        },
+        {
+          "title": "Arc",
+          "value": "arc"
+        },
+        {
+          "title": "Dia",
+          "value": "dia"
+        }
+      ],
+      "default": "chrome",
+      "required": false
+    },
+    {
+      "name": "warningThreshold",
+      "title": "Warning Threshold (%)",
+      "description": "Show warning when usage exceeds this percentage",
+      "type": "textfield",
+      "default": "80",
+      "required": false
+    },
+    {
+      "name": "criticalThreshold",
+      "title": "Critical Threshold (%)",
+      "description": "Show critical alert when usage exceeds this percentage",
+      "type": "textfield",
+      "default": "95",
+      "required": false
+    },
+    {
+      "name": "refreshInterval",
+      "title": "Refresh Interval",
+      "description": "How often to refresh usage data in the background",
+      "type": "dropdown",
+      "data": [
+        {
+          "title": "1 minute",
+          "value": "1"
+        },
+        {
+          "title": "5 minutes",
+          "value": "5"
+        },
+        {
+          "title": "10 minutes",
+          "value": "10"
+        }
+      ],
+      "default": "5",
+      "required": false
+    },
+    {
+      "name": "cursorSessionToken",
+      "title": "Cursor Session Token",
+      "description": "Manual WorkosCursorSessionToken cookie value. Get it from browser dev tools on cursor.com (F12 → Application → Cookies → WorkosCursorSessionToken)",
+      "type": "password",
+      "required": false
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.104.1",
+    "@raycast/utils": "^1.17.0",
+    "binary-cookies": "^0.1.1"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.0.4",
+    "@types/node": "22.13.10",
+    "@types/react": "19.0.10",
+    "eslint": "^9.22.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "prepublishOnly": "echo \"\\n\\nIt seems like you are trying to publish the Raycast extension to npm.\\n\\nIf you did intend to publish it to npm, remove the \\`prepublishOnly\\` script and rerun \\`npm publish\\` again.\\nIf you wanted to publish it to the Raycast Store instead, use \\`npm run publish\\` instead.\\n\\n\" && exit 1",
+    "publish": "npx @raycast/api@latest publish"
+  }
+}
